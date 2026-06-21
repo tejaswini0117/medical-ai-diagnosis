@@ -256,33 +256,7 @@ in your browser.
 
 ---
 
-# 📸 Screenshots
 
-Add screenshots after implementation:
-
-### Homepage
-
-```text
-[ Screenshot Placeholder ]
-```
-
-### Upload Screen
-
-```text
-[ Screenshot Placeholder ]
-```
-
-### Diagnosis Results
-
-```text
-[ Screenshot Placeholder ]
-```
-
-### PDF Report
-
-```text
-[ Screenshot Placeholder ]
-```
 
 ---
 
