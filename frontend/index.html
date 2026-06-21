@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediScan AI - Chest X-Ray Diagnosis Assistant</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-icon">⚕</span>
+            <span class="nav-title">MediScan AI</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#upload">Diagnose</a>
+            <a href="#history">History</a>
+            <a href="#about">About</a>
+        </div>
+
+        <button id="darkToggle" class="dark-toggle">
+            🌙
+        </button>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-badge">
+            AI-Assisted Medical Imaging Analysis
+        </div>
+
+        <h1>
+            AI-Powered X-Ray
+            <span class="accent">Diagnosis Assistant</span>
+        </h1>
+
+        <p class="hero-sub">
+            Upload a chest X-ray image and receive AI-generated predictions,
+            Grad-CAM visual explanations, confidence analysis, and a
+            downloadable clinical report.
+        </p>
+
+        <a href="#upload" class="btn-primary">
+            Start Diagnosis
+        </a>
+
+        <div class="hero-stats">
+
+            <div class="stat-card">
+                <div class="stat-num">94.2%</div>
+                <div class="stat-label">Accuracy</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-num">0.97</div>
+                <div class="stat-label">AUC Score</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-num">112K</div>
+                <div class="stat-label">Images</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-num">4</div>
+                <div class="stat-label">Classes</div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- DISCLAIMER -->
+    <div class="disclaimer-banner">
+        ⚠ This application is for educational and research purposes only.
+        Predictions are not medical diagnoses.
+    </div>
+
+    <!-- UPLOAD SECTION -->
+    <section id="upload" class="section">
+        <div class="container">
+
+            <h2 class="section-title">
+                Upload Chest X-Ray
+            </h2>
+
+            <p class="section-sub">
+                Supported formats: JPG, JPEG, PNG, DICOM (.dcm)
+            </p>
+
+            <div id="uploadArea" class="upload-area">
+                <div class="upload-icon">🫁</div>
+
+                <div class="upload-text">
+                    Drag & Drop Chest X-Ray Image
+                </div>
+
+                <div class="upload-sub">
+                    or click to browse files
+                </div>
+
+                <button class="btn-outline">
+                    Browse File
+                </button>
+            </div>
+
+            <input
+                type="file"
+                id="fileInput"
+                accept=".jpg,.jpeg,.png,.dcm"
+                hidden
+            >
+
+            <!-- PREVIEW -->
+            <div id="previewWrap" class="preview-wrap" style="display:none">
+
+                <img
+                    id="previewImg"
+                    class="preview-img"
+                    alt="Preview"
+                >
+
+                <div class="preview-info">
+
+                    <p id="fileName" class="file-name"></p>
+
+                    <p id="fileSize" class="file-size"></p>
+
+                    <div class="preview-actions">
+                        <button
+                            class="btn-primary"
+                            onclick="analyzeImage()"
+                        >
+                            Analyze Image
+                        </button>
+
+                        <button
+                            class="btn-outline"
+                            onclick="resetUpload()"
+                        >
+                            Change File
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- PROGRESS -->
+            <div id="progressWrap" class="progress-wrap" style="display:none">
+
+                <div class="progress-label">
+                    Analyzing X-Ray...
+                </div>
+
+                <div class="progress-bar">
+                    <div
+                        id="progressFill"
+                        class="progress-fill"
+                    ></div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section
+        id="results"
+        class="section"
+        style="display:none"
+    >
+        <div class="container">
+
+            <h2 class="section-title">
+                Diagnosis Results
+            </h2>
+
+            <div class="results-grid">
+
+                <!-- LEFT -->
+                <div>
+
+                    <div class="img-toggle">
+                        <button
+                            id="origBtn"
+                            class="toggle-btn active"
+                            onclick="showImg('original')"
+                        >
+                            Original
+                        </button>
+
+                        <button
+                            id="gradBtn"
+                            class="toggle-btn"
+                            onclick="showImg('gradcam')"
+                        >
+                            Grad-CAM
+                        </button>
+                    </div>
+
+                    <img
+                        id="origImg"
+                        class="result-img"
+                        alt="Original X-Ray"
+                    >
+
+                    <img
+                        id="gradImg"
+                        class="result-img"
+                        alt="GradCAM"
+                        style="display:none"
+                    >
+
+                    <div
+                        id="imgCaption"
+                        class="img-caption"
+                    >
+                        Original Chest X-Ray
+                    </div>
+
+                </div>
+
+                <!-- RIGHT -->
+                <div>
+
+                    <div id="diagnosisBadge" class="diagnosis-badge">
+
+                        <span id="diagnosisIcon">✓</span>
+
+                        <span id="diagnosisText">
+                            Normal
+                        </span>
+
+                    </div>
+
+                    <!-- CONFIDENCE -->
+                    <div class="confidence-wrap">
+
+                        <svg
+                            class="conf-ring"
+                            viewBox="0 0 120 120"
+                        >
+                            <circle
+                                class="ring-bg"
+                                cx="60"
+                                cy="60"
+                                r="52"
+                            />
+
+                            <circle
+                                id="ringFill"
+                                class="ring-fill"
+                                cx="60"
+                                cy="60"
+                                r="52"
+                            />
+                        </svg>
+
+                        <div>
+
+                            <div
+                                id="confPercent"
+                                class="conf-percent"
+                            >
+                                0%
+                            </div>
+
+                            <div class="conf-text">
+                                Confidence
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CHART -->
+                    <div class="chart-wrap">
+                        <div class="chart-title">
+                            Class Probabilities
+                        </div>
+
+                        <canvas id="probChart"></canvas>
+                    </div>
+
+                    <!-- REPORT -->
+                    <div class="report-box">
+
+                        <div class="report-title">
+                            AI Report
+                        </div>
+
+                        <p
+                            id="reportText"
+                            class="report-text"
+                        ></p>
+
+                    </div>
+
+                    <button
+                        class="btn-primary full-width"
+                        onclick="downloadReport()"
+                    >
+                        Download PDF Report
+                    </button>
+
+                    <div
+                        id="resultDisclaimer"
+                        class="result-disclaimer"
+                    ></div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="history" class="section">
+        <div class="container">
+
+            <h2 class="section-title">
+                Diagnosis History
+            </h2>
+
+            <div class="table-wrap">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>Report ID</th>
+                            <th>Date</th>
+                            <th>File</th>
+                            <th>Diagnosis</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <br>
+
+            <button
+                class="btn-outline small"
+                onclick="clearHistory()"
+            >
+                Clear History
+            </button>
+
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section about-section">
+
+        <div class="container">
+
+            <h2 class="section-title">
+                About MediScan AI
+            </h2>
+
+            <div class="about-grid">
+
+                <div class="about-card">
+                    <div class="about-icon">🧠</div>
+                    <h3>Model</h3>
+                    <p>
+                        ResNet50 Transfer Learning model trained
+                        on Chest X-Ray datasets.
+                    </p>
+                </div>
+
+                <div class="about-card">
+                    <div class="about-icon">🔥</div>
+                    <h3>Grad-CAM</h3>
+                    <p>
+                        Visual explanation maps highlighting
+                        regions influencing AI decisions.
+                    </p>
+                </div>
+
+                <div class="about-card">
+                    <div class="about-icon">⚙️</div>
+                    <h3>Tech Stack</h3>
+                    <p>
+                        TensorFlow, Flask, JavaScript,
+                        Chart.js and ReportLab.
+                    </p>
+                </div>
+
+                <div class="about-card">
+                    <div class="about-icon">📊</div>
+                    <h3>Performance</h3>
+                    <p>
+                        Designed for high accuracy classification
+                        of four chest disease categories.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>
+            © 2026 MediScan AI • B.Tech CSE Major Project
+        </p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

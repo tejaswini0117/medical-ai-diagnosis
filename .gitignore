@@ -1,0 +1,11 @@
+dataset/
+dataset_4class/
+
+backend/model/xray_model.h5
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+venv/
+.env
